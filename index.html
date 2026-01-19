@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senac MG | Calculadora de Viabilidade de Treinamento 2.0</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --senac-blue: #004587;
+            --senac-orange: #F68D2E;
+            --bg-body: #f4f7f6;
+            --bg-card: #ffffff;
+            --text-main: #2c3e50;
+            --border-color: #dce1e7;
+        }
+
+        /* Acessibilidade - Alto Contraste */
+        body.high-contrast {
+            --senac-blue: #000000;
+            --senac-orange: #FFFF00;
+            --bg-body: #000000;
+            --bg-card: #1a1a1a;
+            --text-main: #ffffff;
+            --border-color: #ffffff;
+        }
+        
+        body.high-contrast input, body.high-contrast select {
+            background: #333;
+            color: #fff;
+            border: 1px solid #fff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; padding: 20px; transition: 0.3s; }
+        
+        .container { max-width: 1280px; margin: 0 auto; background: var(--bg-card); box-shadow: 0 5px 25px rgba(0,0,0,0.08); border-radius: 10px; overflow: hidden; }
+
+        /* Toolbar Acessibilidade */
+        .access-bar { background: #333; color: white; padding: 5px 20px; text-align: right; font-size: 0.8rem; display: flex; justify-content: flex-end; gap: 10px; }
+        .access-btn { background: none; border: 1px solid #777; color: white; cursor: pointer; padding: 2px 8px; border-radius: 4px; }
+        .access-btn:hover { background: #555; }
+
+        header { background: linear-gradient(135deg, var(--senac-blue), #003366); color: white; padding: 25px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--senac-orange); }
+        header h1 { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 15px; }
+
+        .nav-tabs { display: flex; background: var(--bg-card); border-bottom: 1px solid #ddd; padding: 0 20px; overflow-x: auto; }
+        .nav-btn { padding: 15px 20px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #7f8c8d; border-bottom: 3px solid transparent; transition: 0.3s; white-space: nowrap; }
+        .nav-btn.active { color: var(--senac-blue); border-bottom-color: var(--senac-orange); background: rgba(0,0,0,0.02); }
+        body.high-contrast .nav-btn.active { color: var(--senac-orange); border-bottom-color: var(--senac-orange); }
+
+        .section { display: none; padding: 30px 40px; animation: fadeIn 0.4s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 15px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 15px; }
+
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 0.95rem; box-sizing: border-box; }
+        
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-primary { background: var(--senac-blue); }
+        .btn-success { background: #27ae60; }
+        .btn-warning { background: var(--senac-orange); color: #fff; }
+        .btn-danger { background: #c0392b; }
+        .btn-outline { background: transparent; border: 1px solid var(--senac-blue); color: var(--senac-blue); }
+        body.high-contrast .btn-outline { border-color: white; color: white; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th { background: #f1f3f5; padding: 10px; text-align: left; border-bottom: 2px solid #ddd; color: #333; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        body.high-contrast th { background: #333; color: white; border-color: white; }
+
+        .card { border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 20px; background: var(--bg-card); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .card-header { font-weight: bold; color: var(--senac-blue); border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+        body.high-contrast .card-header { color: var(--senac-orange); border-color: #555; }
+
+        .total-box { font-size: 1.5rem; color: var(--senac-blue); font-weight: bold; text-align: right; margin-top: 10px; }
+        body.high-contrast .total-box { color: var(--senac-orange); }
+
+        .badge-pop { background: #eee; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; color: #555; border: 1px solid #ccc; margin-left: 5px; }
+
+    </style>
+</head>
+<body>
+
+<div class="access-bar">
+    <button class="access-btn" onclick="toggleContrast()" aria-label="Alto Contraste"><i class="fas fa-adjust"></i> Alto Contraste</button>
+    <button class="access-btn" onclick="changeFontSize(1)" aria-label="Aumentar Fonte">A+</button>
+    <button class="access-btn" onclick="changeFontSize(-1)" aria-label="Diminuir Fonte">A-</button>
+</div>
+
+<div class="container">
+    <header>
+        <h1><i class="fas fa-calculator"></i> Viabilidade de Treinamento & Eventos <span style="font-size:0.5em; opacity:0.8;">v2.0 (POP + OS Coffee)</span></h1>
+        <div style="text-align: right; font-size: 0.9rem;">
+            <span>Referência: <strong>POP 002 & OS Coffee 2025</strong></span>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="nav-btn active" onclick="openTab('tab-dados')">1. Dados do Evento</button>
+        <button class="nav-btn" onclick="openTab('tab-part')">2. Participantes & Hospedagem</button>
+        <button class="nav-btn" onclick="openTab('tab-coffee')">3. Coffee Break</button>
+        <button class="nav-btn" onclick="openTab('tab-transp')">4. Transporte</button>
+        <button class="nav-btn" onclick="openTab('tab-extra')">5. Custos Extras</button>
+        <button class="nav-btn" onclick="openTab('tab-resumo')">6. Resumo Final</button>
+    </nav>
+
+    <div id="tab-dados" class="section active">
+        <div class="card">
+            <div class="card-header">Detalhes Gerais</div>
+            <div class="grid-2">
+                <div>
+                    <label for="evento-nome">Nome do Treinamento/Evento</label>
+                    <input type="text" id="evento-nome" placeholder="Ex: Capacitação de Líderes">
+                </div>
+                <div>
+                    <label for="evento-local">Cidade de Realização (Destino)</label>
+                    <select id="evento-local" onchange="atualizarParametros()">
+                        <option value="MG_CAPITAL">Minas Gerais (BH/Contagem/Betim)</option>
+                        <option value="MG_INTERIOR" selected>Minas Gerais (Interior)</option>
+                        <option value="OUTROS_ESTADOS">Outros Estados</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div>
+                    <label for="dt-inicio">Início</label>
+                    <input type="date" id="dt-inicio" onchange="calcularDias()">
+                </div>
+                <div>
+                    <label for="dt-fim">Término</label>
+                    <input type="date" id="dt-fim" onchange="calcularDias()">
+                </div>
+                <div>
+                    <label for="qtd-dias">Duração (Dias)</label>
+                    <input type="number" id="qtd-dias" readonly style="background: #eee;">
+                </div>
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="openTab('tab-part')">Próximo <i class="fas fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div id="tab-part" class="section">
+        <div class="card">
+            <div class="card-header">
+                <span>Configuração de Participantes e Quartos</span>
+                <small style="font-weight: normal; font-size: 0.8rem;">Provisionamento automático conforme POP</small>
+            </div>
+            
+            <table id="tbl-grupos">
+                <thead>
+                    <tr>
+                        <th>Nível (POP)</th>
+                        <th>Qtd Homens</th>
+                        <th>Qtd Mulheres</th>
+                        <th>Acomodação Configurada</th>
+                        <th>Diária Alimentação (Unit.)</th>
+                        <th>Teto Hotel (Unit.)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+            <p style="font-size: 0.8rem; color: #666; margin-top: 5px;">*Nível IV: Colaboradores em geral. Nível III: Gerentes/Coord. Nível II: Diretores Executivos.</p>
+        </div>
+
+        <div class="card" style="background: #fdfefe;">
+            <div class="card-header">Previsão de Custos: Hospedagem e Diárias</div>
+            <div class="grid-3">
+                <div style="text-align: center; border-right: 1px solid #eee;">
+                    <span>Total Pessoas</span>
+                    <h3 id="total-pessoas">0</h3>
+                </div>
+                <div style="text-align: center; border-right: 1px solid #eee;">
+                    <span>Total Diárias (Alimentação)</span>
+                    <h3 id="custo-diarias">R$ 0,00</h3>
+                </div>
+                <div style="text-align: center;">
+                    <span>Total Hospedagem (Estimada)</span>
+                    <h3 id="custo-hotel">R$ 0,00</h3>
+                </div>
+            </div>
+            <div id="detalhe-quartos" style="margin-top: 15px; font-size: 0.9rem; padding: 10px; background: #eee; border-radius: 5px;">
+                </div>
+        </div>
+        
+        <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="openTab('tab-coffee')">Próximo <i class="fas fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div id="tab-coffee" class="section">
+        <div class="card">
+            <div class="card-header">
+                <span>Ordem de Serviço: Coffee Break <span class="badge-pop">Limite Anual: R$ 298k</span></span>
+            </div>
+            <div class="grid-3">
+                <div>
+                    <label>Tipo de Coffee</label>
+                    <select id="coffee-tipo" onchange="calcCoffee()">
+                        <option value="0">Nenhum</option>
+                        <option value="23.00">Tipo 1 - Simples (R$ 23,00)</option>
+                        <option value="29.00">Tipo 2 - Estratégico (R$ 29,00)</option>
+                        <option value="30.75">Tipo 3 - Aniversariantes (R$ 30,75)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Frequência por Dia</label>
+                    <select id="coffee-freq" onchange="calcCoffee()">
+                        <option value="1">1 vez (Manhã ou Tarde)</option>
+                        <option value="2">2 vezes (Manhã e Tarde)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Dias com Coffee</label>
+                    <input type="number" id="coffee-dias" value="1" onchange="calcCoffee()">
+                </div>
+            </div>
+
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 10px; border-left: 5px solid #ffc107;">
+                <strong>Regras da OS:</strong>
+                <ul style="margin: 5px 0 0 20px; font-size: 0.9rem;">
+                    <li>Eventos com duração superior a 3 horas.</li>
+                    <li>Mínimo de 10 participantes.</li>
+                    <li>Atendimento na RMBH via credenciadas.</li>
+                </ul>
+            </div>
+            
+            <div style="margin-top: 20px; text-align: right;">
+                <label>Total Estimado Coffee Break:</label>
+                <div id="total-coffee" style="font-size: 1.5rem; color: var(--senac-blue); font-weight: bold;">R$ 0,00</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Cardápio / Pedido de Compras</span>
+                <button class="btn btn-outline btn-sm" onclick="exportarCoffee()">Copiar Tabela</button>
+            </div>
+            <div id="coffee-output" style="font-family: monospace; white-space: pre-wrap; background: #f9f9f9; padding: 15px; border: 1px dashed #ccc;">
+                Selecione as opções acima para gerar o descritivo.
+            </div>
+        </div>
+
+        <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="openTab('tab-transp')">Próximo <i class="fas fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div id="tab-transp" class="section">
+        <div class="card">
+            <div class="card-header">
+                <span>Logística Multimodal</span>
+                <button class="btn btn-success btn-sm" onclick="addTransporte()"><i class="fas fa-plus"></i> Adicionar Modal</button>
+            </div>
+            <table id="tbl-transp">
+                <thead>
+                    <tr>
+                        <th>Modalidade</th>
+                        <th>Detalhe (Pax/Km)</th>
+                        <th>Custo Unit/Total</th>
+                        <th>Total (R$)</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div class="total-box" id="total-transporte">R$ 0,00</div>
+            <p style="font-size: 0.8rem;">*Carro Próprio: Reembolso fixado em R$ 1,45/km.</p>
+        </div>
+        <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="openTab('tab-extra')">Próximo <i class="fas fa-arrow-right"></i></button>
+        </div>
+    </div>
+
+    <div id="tab-extra" class="section">
+        <div class="card">
+            <div class="card-header">
+                <span>Outros Custos (Instrutoria, Infraestrutura, Materiais)</span>
+                <button class="btn btn-success btn-sm" onclick="addExtra()"><i class="fas fa-plus"></i> Adicionar Item</button>
+            </div>
+            <table id="tbl-extras">
+                <thead>
+                    <tr>
+                        <th>Item / Descrição</th>
+                        <th>Tipo</th>
+                        <th>Valor (R$)</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div class="total-box" id="total-extras">R$ 0,00</div>
+        </div>
+        <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="openTab('tab-resumo')">Finalizar <i class="fas fa-check"></i></button>
+        </div>
+    </div>
+
+    <div id="tab-resumo" class="section">
+        <div class="card" style="border-top: 5px solid var(--senac-blue);">
+            <div class="card-header" style="justify-content: center; font-size: 1.5rem;">
+                Relatório de Viabilidade Econômica
+            </div>
+            
+            <div class="grid-2">
+                <div>
+                    <h3>Resumo Financeiro</h3>
+                    <table style="font-size: 1rem;">
+                        <tr><td>Diárias (Alimentação):</td><td style="text-align:right" id="res-diarias">R$ 0,00</td></tr>
+                        <tr><td>Hospedagem (Estimada):</td><td style="text-align:right" id="res-hotel">R$ 0,00</td></tr>
+                        <tr><td>Coffee Break:</td><td style="text-align:right" id="res-coffee">R$ 0,00</td></tr>
+                        <tr><td>Transporte e Logística:</td><td style="text-align:right" id="res-transp">R$ 0,00</td></tr>
+                        <tr><td>Outros Custos:</td><td style="text-align:right" id="res-extra">R$ 0,00</td></tr>
+                        <tr style="background: #eee; font-weight: bold; font-size: 1.2rem;">
+                            <td>TOTAL GERAL:</td>
+                            <td style="text-align:right; color: var(--senac-blue);" id="res-total">R$ 0,00</td>
+                        </tr>
+                    </table>
+                </div>
+                <div>
+                    <h3>Indicadores</h3>
+                    <div style="padding: 15px; background: #f8f9fa; border-radius: 5px;">
+                        <p><strong>Custo Médio por Participante:</strong> <span id="ind-custo-pax">R$ 0,00</span></p>
+                        <p><strong>Total de Pessoas:</strong> <span id="ind-pax">0</span></p>
+                        <p><strong>Total de Dias:</strong> <span id="ind-dias">0</span></p>
+                    </div>
+                    <br>
+                    <button class="btn btn-primary" style="width: 100%;" onclick="window.print()"><i class="fas fa-print"></i> Imprimir / Salvar PDF</button>
+                </div>
+            </div>
+
+            <div id="alerta-aprovacao" style="margin-top: 20px; padding: 15px; border: 1px dashed #999; text-align: center; font-size: 0.9rem;">
+                Este documento serve como base para abertura de Requisição de Compras (MXM).<br>
+                Valores baseados no POP 002 e Tabela de Coffee Break 2025.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- DADOS DO POP E OS ---
+    const PARAMS = {
+        niveis: {
+            'Nivel_1': { nome: 'Nível I (Diretor Reg.)', diaria: 400, hotel_mg: 510, hotel_out: 650 },
+            'Nivel_2': { nome: 'Nível II (Diretoria Exec)', diaria: 330, hotel_mg: 510, hotel_out: 650 },
+            'Nivel_3': { nome: 'Nível III (Gerentes/Coord)', diaria: 270, hotel_mg: 510, hotel_out: 650 },
+            'Nivel_4': { nome: 'Nível IV (Colaboradores)', diaria: 170, hotel_mg: 360, hotel_out: 510 }
+        }
+    };
+
+    let participantes = [];
+    let transportes = [];
+    let extras = [];
+
+    // --- INICIALIZAÇÃO ---
+    function init() {
+        const tbody = document.querySelector('#tbl-grupos tbody');
+        Object.keys(PARAMS.niveis).forEach(key => {
+            const n = PARAMS.niveis[key];
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${n.nome}</td>
+                <td><input type="number" min="0" value="0" class="inp-h" data-nivel="${key}" onchange="calcPart()"></td>
+                <td><input type="number" min="0" value="0" class="inp-m" data-nivel="${key}" onchange="calcPart()"></td>
+                <td>
+                    <select class="sel-quarto" data-nivel="${key}" onchange="calcPart()">
+                        <option value="1">Individual</option>
+                        <option value="2" ${key === 'Nivel_4' ? 'selected' : ''}>Duplo (Compartilhado)</option>
+                        <option value="3">Triplo (Compartilhado)</option>
+                    </select>
+                </td>
+                <td class="td-diaria">R$ ${n.diaria.toFixed(2)}</td>
+                <td class="td-teto">R$ ${n.hotel_mg.toFixed(2)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        // Data default
+        document.getElementById('dt-inicio').valueAsDate = new Date();
+        document.getElementById('dt-fim').valueAsDate = new Date();
+        calcularDias();
+    }
+
+    // --- LÓGICA DE DADOS E DIAS ---
+    function calcularDias() {
+        const i = new Date(document.getElementById('dt-inicio').value);
+        const f = new Date(document.getElementById('dt-fim').value);
+        let diff = 0;
+        if (i && f && f >= i) {
+            diff = Math.ceil((f - i) / (1000 * 60 * 60 * 24)) + 1;
+        }
+        document.getElementById('qtd-dias').value = diff;
+        calcPart(); // Recalcula tudo se mudar dias
+        calcCoffee();
+    }
+
+    function atualizarParametros() {
+        const local = document.getElementById('evento-local').value;
+        const rows = document.querySelectorAll('#tbl-grupos tbody tr');
+        
+        rows.forEach(row => {
+            const nivelKey = row.querySelector('.inp-h').dataset.nivel;
+            const param = PARAMS.niveis[nivelKey];
+            
+            // Atualiza Teto Hotel na Visualização
+            let teto = local === 'OUTROS_ESTADOS' ? param.hotel_out : param.hotel_mg;
+            row.querySelector('.td-teto').innerText = `R$ ${teto.toFixed(2)}`;
+        });
+        calcPart();
+    }
+
+    // --- LÓGICA DE PARTICIPANTES E HOSPEDAGEM (CORE) ---
+    function calcPart() {
+        const dias = parseInt(document.getElementById('qtd-dias').value) || 0;
+        const local = document.getElementById('evento-local').value;
+        
+        let totalPessoas = 0;
+        let custoDiariasTotal = 0;
+        let custoHotelTotal = 0;
+        let resumoQuartosHTML = "";
+
+        // Pernoites = Dias - 1 (Se dias > 0)
+        let pernoites = dias > 1 ? dias - 1 : 0;
+
+        const rows = document.querySelectorAll('#tbl-grupos tbody tr');
+        rows.forEach(row => {
+            const nivelKey = row.querySelector('.inp-h').dataset.nivel;
+            const qtdH = parseInt(row.querySelector('.inp-h').value) || 0;
+            const qtdM = parseInt(row.querySelector('.inp-m').value) || 0;
+            const capQuarto = parseInt(row.querySelector('.sel-quarto').value);
+            
+            const param = PARAMS.niveis[nivelKey];
+            const totalNivel = qtdH + qtdM;
+            
+            if (totalNivel > 0) {
+                totalPessoas += totalNivel;
+
+                // 1. Custo Diárias (Alimentação)
+                // Regra simples: Dias * Valor Diária Completa
+                custoDiariasTotal += totalNivel * dias * param.diaria;
+
+                // 2. Custo Hospedagem
+                // Separação por Gênero
+                const quartosH = Math.ceil(qtdH / capQuarto);
+                const quartosM = Math.ceil(qtdM / capQuarto);
+                const totalQuartos = quartosH + quartosM;
+
+                const tetoHotel = local === 'OUTROS_ESTADOS' ? param.hotel_out : param.hotel_mg;
+                const custoHotelNivel = totalQuartos * pernoites * tetoHotel;
+                
+                custoHotelTotal += custoHotelNivel;
+
+                if (totalQuartos > 0) {
+                    resumoQuartosHTML += `<div><strong>${param.nome}:</strong> ${totalQuartos} quarto(s) [${quartosH} Masc / ${quartosM} Fem] x ${pernoites} noites. Teto: R$ ${tetoHotel}</div>`;
+                }
+            }
+        });
+
+        document.getElementById('total-pessoas').innerText = totalPessoas;
+        document.getElementById('custo-diarias').innerText = formatMoeda(custoDiariasTotal);
+        document.getElementById('custo-diarias').dataset.val = custoDiariasTotal;
+        
+        document.getElementById('custo-hotel').innerText = formatMoeda(custoHotelTotal);
+        document.getElementById('custo-hotel').dataset.val = custoHotelTotal;
+
+        document.getElementById('detalhe-quartos').innerHTML = resumoQuartosHTML || "Nenhum quarto necessário.";
+        
+        atualizarResumoFinal();
+    }
+
+    // --- LÓGICA DE COFFEE BREAK ---
+    function calcCoffee() {
+        const tipoVal = parseFloat(document.getElementById('coffee-tipo').value);
+        const freq = parseInt(document.getElementById('coffee-freq').value);
+        const diasCoffee = parseInt(document.getElementById('coffee-dias').value);
+        const totalPessoas = parseInt(document.getElementById('total-pessoas').innerText) || 0;
+
+        let total = 0;
+        let output = "";
+
+        if (tipoVal > 0 && totalPessoas > 0) {
+            total = totalPessoas * tipoVal * freq * diasCoffee;
+            
+            const tipoText = document.getElementById('coffee-tipo').options[document.getElementById('coffee-tipo').selectedIndex].text;
+            
+            output = `REQUISIÇÃO DE COFFEE BREAK\n`;
+            output += `---------------------------\n`;
+            output += `Evento: ${document.getElementById('evento-nome').value}\n`;
+            output += `Participantes: ${totalPessoas}\n`;
+            output += `Categoria: ${tipoText}\n`;
+            output += `Frequência: ${freq}x ao dia por ${diasCoffee} dia(s)\n`;
+            output += `Total de Kits: ${totalPessoas * freq * diasCoffee}\n`;
+            output += `Valor Unitário: ${formatMoeda(tipoVal)}\n`;
+            output += `---------------------------\n`;
+            output += `VALOR TOTAL ESTIMADO: ${formatMoeda(total)}`;
+        } else {
+            output = "Configure participantes e tipo de coffee para gerar o orçamento.";
+        }
+
+        document.getElementById('total-coffee').innerText = formatMoeda(total);
+        document.getElementById('total-coffee').dataset.val = total;
+        document.getElementById('coffee-output').innerText = output;
+        atualizarResumoFinal();
+    }
+
+    function exportarCoffee() {
+        const text = document.getElementById('coffee-output').innerText;
+        navigator.clipboard.writeText(text).then(() => alert("Tabela copiada para área de transferência!"));
+    }
+
+    // --- LÓGICA DE TRANSPORTE ---
+    function addTransporte() {
+        const modal = prompt("Tipo de Transporte (1-Aéreo, 2-Ônibus Fretado, 3-Carro Próprio, 4-Táxi/App):");
+        if (!modal) return;
+
+        let nome = "";
+        let custo = 0;
+        let detalhe = "";
+
+        if (modal === "1") {
+            nome = "Aéreo (Passagem + Taxas)";
+            const val = parseFloat(prompt("Valor total estimado das passagens:"));
+            custo = val;
+            detalhe = "Cotação Atual";
+        } else if (modal === "2") {
+            nome = "Locação de Ônibus (Fretamento)";
+            custo = parseFloat(prompt("Valor total da locação:"));
+            detalhe = "Fretamento Ida/Volta";
+        } else if (modal === "3") {
+            nome = "Carro Próprio (Reembolso KM)";
+            const km = parseFloat(prompt("Distância Total (Ida+Volta) em KM:"));
+            custo = km * 1.45; // Valor POP
+            detalhe = `${km} km x R$ 1,45`;
+        } else {
+            nome = prompt("Descrição do transporte:") || "Outro";
+            custo = parseFloat(prompt("Valor total:"));
+            detalhe = "Estimativa";
+        }
+
+        if (isNaN(custo)) return;
+
+        transportes.push({ nome, detalhe, custo });
+        renderTransporte();
+    }
+
+    function renderTransporte() {
+        const tbody = document.querySelector('#tbl-transp tbody');
+        tbody.innerHTML = "";
+        let total = 0;
+        
+        transportes.forEach((t, i) => {
+            total += t.custo;
+            tbody.innerHTML += `
+                <tr>
+                    <td>${t.nome}</td>
+                    <td>${t.detalhe}</td>
+                    <td>-</td>
+                    <td>${formatMoeda(t.custo)}</td>
+                    <td><button class="btn btn-danger" style="padding:2px 8px;" onclick="delTransp(${i})">X</button></td>
+                </tr>
+            `;
+        });
+        
+        document.getElementById('total-transporte').innerText = formatMoeda(total);
+        document.getElementById('total-transporte').dataset.val = total;
+        atualizarResumoFinal();
+    }
+
+    function delTransp(i) {
+        transportes.splice(i, 1);
+        renderTransporte();
+    }
+
+    // --- EXTRAS ---
+    function addExtra() {
+        const desc = prompt("Descrição (ex: Sala, Instrutor, Kit):");
+        if (!desc) return;
+        const val = parseFloat(prompt("Valor Total (R$):"));
+        if (isNaN(val)) return;
+
+        extras.push({ desc, custo: val });
+        renderExtras();
+    }
+
+    function renderExtras() {
+        const tbody = document.querySelector('#tbl-extras tbody');
+        tbody.innerHTML = "";
+        let total = 0;
+        
+        extras.forEach((e, i) => {
+            total += e.custo;
+            tbody.innerHTML += `
+                <tr>
+                    <td>${e.desc}</td>
+                    <td>Diversos</td>
+                    <td>${formatMoeda(e.custo)}</td>
+                    <td><button class="btn btn-danger" style="padding:2px 8px;" onclick="delExtra(${i})">X</button></td>
+                </tr>
+            `;
+        });
+        
+        document.getElementById('total-extras').innerText = formatMoeda(total);
+        document.getElementById('total-extras').dataset.val = total;
+        atualizarResumoFinal();
+    }
+
+    function delExtra(i) {
+        extras.splice(i, 1);
+        renderExtras();
+    }
+
+    // --- RESUMO FINAL ---
+    function atualizarResumoFinal() {
+        const vDiaria = parseFloat(document.getElementById('custo-diarias').dataset.val) || 0;
+        const vHotel = parseFloat(document.getElementById('custo-hotel').dataset.val) || 0;
+        const vCoffee = parseFloat(document.getElementById('total-coffee').dataset.val) || 0;
+        const vTransp = parseFloat(document.getElementById('total-transporte').dataset.val) || 0;
+        const vExtra = parseFloat(document.getElementById('total-extras').dataset.val) || 0;
+
+        const total = vDiaria + vHotel + vCoffee + vTransp + vExtra;
+
+        document.getElementById('res-diarias').innerText = formatMoeda(vDiaria);
+        document.getElementById('res-hotel').innerText = formatMoeda(vHotel);
+        document.getElementById('res-coffee').innerText = formatMoeda(vCoffee);
+        document.getElementById('res-transp').innerText = formatMoeda(vTransp);
+        document.getElementById('res-extra').innerText = formatMoeda(vExtra);
+        document.getElementById('res-total').innerText = formatMoeda(total);
+
+        // Indicadores
+        const pax = parseInt(document.getElementById('total-pessoas').innerText) || 1;
+        document.getElementById('ind-pax').innerText = pax;
+        document.getElementById('ind-dias').innerText = document.getElementById('qtd-dias').value;
+        document.getElementById('ind-custo-pax').innerText = formatMoeda(total / (pax > 0 ? pax : 1));
+    }
+
+    // --- UTILITÁRIOS ---
+    function formatMoeda(val) {
+        return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function openTab(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        
+        // Ativar botão
+        const map = { 'tab-dados':0, 'tab-part':1, 'tab-coffee':2, 'tab-transp':3, 'tab-extra':4, 'tab-resumo':5 };
+        document.querySelectorAll('.nav-btn')[map[id]].classList.add('active');
+    }
+
+    // Acessibilidade
+    function toggleContrast() {
+        document.body.classList.toggle('high-contrast');
+    }
+
+    let fontSize = 16;
+    function changeFontSize(delta) {
+        fontSize += delta;
+        document.body.style.fontSize = fontSize + 'px';
+    }
+
+    // Start
+    init();
+
+</script>
+
+</body>
+</html>
